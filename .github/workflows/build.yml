@@ -5,23 +5,30 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - name: Download source snapshot
+        run: |
+          gh release download v0.1.4-ios15 \
+            --repo "${{ github.repository }}" \
+            --pattern "coda15_src.zip" --dir . --clobber
+          unzip -q coda15_src.zip -d src
+          ls src | head
 
       - name: Install xcodegen
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        run: |
-          cd ios
-          xcodegen generate
+        run: cd src/ios && xcodegen generate
 
       - name: Build for simulator
         run: |
-          cd ios
+          cd src/ios
           set -o pipefail
           xcodebuild \
             -project CodaIOS.xcodeproj \
@@ -30,10 +37,11 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee ../build.log | grep -E "error:|warning: .*unavailable|BUILD (SUCCEEDED|FAILED)" | head -60
+            build 2>&1 | tee ../build.log \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | head -80
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-log
-          path: build.log
+          path: src/build.log
