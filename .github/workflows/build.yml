@@ -51,11 +51,19 @@ jobs:
       - name: Package unsigned IPA
         if: success()
         run: |
+          set -x
+          APP=$(find src -name "*.app" -path "*.xcarchive/Products/Applications/*" -maxdepth 8 | head -1)
+          echo "APP=$APP"
           mkdir -p out/Payload
-          cp -R build/CodaIOS.xcarchive/Products/Applications/*.app out/Payload/ 2>/dev/null || true
-          cd out
-          zip -qry Coda-iOS15-unsigned.ipa Payload
-          ls -lh Coda-iOS15-unsigned.ipa
+          if [ -n "$APP" ]; then
+            cp -R "$APP" out/Payload/
+            cd out && zip -qry Coda-iOS15-unsigned.ipa Payload
+            ls -lh Coda-iOS15-unsigned.ipa
+            unzip -l Coda-iOS15-unsigned.ipa | head -5
+          else
+            echo "没找到 .app，列出 archive 目录："
+            find src -name "*.xcarchive" -maxdepth 6
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
