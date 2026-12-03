@@ -17,8 +17,8 @@ jobs:
           gh release download v0.1.4-ios15 \
             --repo "${{ github.repository }}" \
             --pattern "*.zip" --dir . --clobber
-          unzip -q coda15_src.zip -d src
-          ls src | head
+          unzip -q *.zip -d src
+          ls src | head -20
 
       - name: Install xcodegen
         run: brew install xcodegen
